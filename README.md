@@ -37,6 +37,13 @@ python snake_game.py
 - Collision detection (resets if snake hits itself)
 - Wrapping screen edges
 - Smooth movement and rendering
+- Background music with volume toggle
+- Start screen and game over screen
+
+## Audio
+
+- Background music (`music.mp3`) generated using [Suno](https://www.suno.ai)
+- Music is uncopyrighted and free to use
 
 ## Game Rules
 
