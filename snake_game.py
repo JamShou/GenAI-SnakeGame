@@ -545,21 +545,33 @@ async def main():
     spike_timer = 0
     last_time = pygame.time.get_ticks()
     
-    # Create touch control buttons (for mobile)
-    button_size = 60
-    button_margin = 20
+    # Create touch control buttons (for mobile) - centered at bottom
+    button_size = 80  # Bigger buttons for easier touch
+    button_margin = 15
+    
+    # Calculate center position for button layout
+    # Layout:    [↑]
+    #        [←] [↓] [→]
+    center_x = WINDOW_WIDTH // 2
+    bottom_y = WINDOW_HEIGHT - button_size - button_margin
+    top_y = WINDOW_HEIGHT - button_size * 2 - button_margin * 2
+    
     touch_buttons = [
-        TouchButton(WINDOW_WIDTH - button_size * 2 - button_margin * 2, 
-                   WINDOW_HEIGHT - button_size * 2 - button_margin * 2, 
+        # UP button (centered, top row)
+        TouchButton(center_x - button_size // 2, 
+                   top_y, 
                    button_size, button_size, UP, "↑"),
-        TouchButton(WINDOW_WIDTH - button_size * 2 - button_margin * 2, 
-                   WINDOW_HEIGHT - button_size - button_margin, 
+        # DOWN button (centered, bottom row)
+        TouchButton(center_x - button_size // 2, 
+                   bottom_y, 
                    button_size, button_size, DOWN, "↓"),
-        TouchButton(WINDOW_WIDTH - button_size * 3 - button_margin * 3, 
-                   WINDOW_HEIGHT - button_size - button_margin, 
+        # LEFT button (left of center, bottom row)
+        TouchButton(center_x - button_size - button_margin - button_size // 2, 
+                   bottom_y, 
                    button_size, button_size, LEFT, "←"),
-        TouchButton(WINDOW_WIDTH - button_size - button_margin, 
-                   WINDOW_HEIGHT - button_size - button_margin, 
+        # RIGHT button (right of center, bottom row)
+        TouchButton(center_x + button_margin + button_size // 2, 
+                   bottom_y, 
                    button_size, button_size, RIGHT, "→"),
     ]
 
