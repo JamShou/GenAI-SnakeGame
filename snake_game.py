@@ -22,6 +22,8 @@ NEON_CYAN = (0, 255, 255)  # Cyan accent
 PURPLE_GLOW = (138, 43, 226)  # Purple
 MAGENTA_GLOW = (255, 0, 150)  # Bright magenta
 DARK_PURPLE = (75, 0, 130)  # Dark purple
+NEON_GREEN = (0, 255, 0)  # Bright green for special food
+NEON_RED = (255, 0, 0)  # Bright red for spikes
 BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
 GRAY = (100, 100, 100)
@@ -273,6 +275,112 @@ class Food:
         pygame.draw.rect(surface, MAGENTA_GLOW, 
                         (self.position[0], self.position[1], GRID_SIZE, GRID_SIZE), 2)
 
+
+class SpecialFood:
+    def __init__(self):
+        self.position = None
+        self.color = NEON_GREEN
+        self.active = False
+        self.pulse_time = 0
+
+    def spawn(self, snake_positions, spike_positions, regular_food_pos):
+        """Spawn the special food at a random position"""
+        self.position = (random.randint(0, GRID_WIDTH - 1) * GRID_SIZE,
+                        random.randint(0, GRID_HEIGHT - 1) * GRID_SIZE)
+        # Make sure it doesn't spawn on snake, spikes, or regular food
+        while (self.position in snake_positions or 
+               self.position in spike_positions or 
+               self.position == regular_food_pos):
+            self.position = (random.randint(0, GRID_WIDTH - 1) * GRID_SIZE,
+                            random.randint(0, GRID_HEIGHT - 1) * GRID_SIZE)
+        self.active = True
+
+    def collect(self):
+        """Collect the special food"""
+        self.active = False
+        self.position = None
+
+    def render(self, surface, frame_count=0):
+        if not self.active or self.position is None:
+            return
+            
+        self.pulse_time = frame_count * 0.25
+        pulse_size = int(5 * (1 + math.sin(self.pulse_time)))
+        
+        # Extra bright glowing effect
+        for i in range(8, 0, -1):
+            glow_rect = pygame.Rect(
+                self.position[0] - i - pulse_size,
+                self.position[1] - i - pulse_size,
+                GRID_SIZE + (i + pulse_size) * 2,
+                GRID_SIZE + (i + pulse_size) * 2
+            )
+            glow_surf = pygame.Surface((GRID_SIZE + (i + pulse_size) * 2, GRID_SIZE + (i + pulse_size) * 2))
+            glow_surf.set_alpha(50 - i * 5)
+            glow_surf.fill(NEON_GREEN)
+            surface.blit(glow_surf, (self.position[0] - i - pulse_size, self.position[1] - i - pulse_size))
+        
+        # Special food square (larger looking)
+        pygame.draw.rect(surface, NEON_GREEN, 
+                        (self.position[0], self.position[1], GRID_SIZE, GRID_SIZE))
+        pygame.draw.rect(surface, WHITE, 
+                        (self.position[0], self.position[1], GRID_SIZE, GRID_SIZE), 3)
+
+
+class Spike:
+    def __init__(self):
+        self.positions = []
+        self.color = NEON_RED
+        self.pulse_time = 0
+
+    def spawn(self, snake_positions, food_pos, special_food_pos):
+        """Spawn a new spike at a random position"""
+        position = (random.randint(0, GRID_WIDTH - 1) * GRID_SIZE,
+                   random.randint(0, GRID_HEIGHT - 1) * GRID_SIZE)
+        # Make sure it doesn't spawn on snake or food
+        while (position in snake_positions or 
+               position == food_pos or 
+               position == special_food_pos or
+               position in self.positions):
+            position = (random.randint(0, GRID_WIDTH - 1) * GRID_SIZE,
+                       random.randint(0, GRID_HEIGHT - 1) * GRID_SIZE)
+        self.positions.append(position)
+
+    def check_collision(self, pos):
+        """Check if position collides with any spike"""
+        return pos in self.positions
+
+    def render(self, surface, frame_count=0):
+        self.pulse_time = frame_count * 0.2
+        
+        for position in self.positions:
+            pulse_size = int(3 * (1 + math.sin(self.pulse_time)))
+            
+            # Red glowing danger effect
+            for i in range(6, 0, -1):
+                glow_rect = pygame.Rect(
+                    position[0] - i - pulse_size,
+                    position[1] - i - pulse_size,
+                    GRID_SIZE + (i + pulse_size) * 2,
+                    GRID_SIZE + (i + pulse_size) * 2
+                )
+                glow_surf = pygame.Surface((GRID_SIZE + (i + pulse_size) * 2, GRID_SIZE + (i + pulse_size) * 2))
+                glow_surf.set_alpha(45 - i * 6)
+                glow_surf.fill(NEON_RED)
+                surface.blit(glow_surf, (position[0] - i - pulse_size, position[1] - i - pulse_size))
+            
+            # Spike with X pattern
+            pygame.draw.rect(surface, NEON_RED, 
+                            (position[0], position[1], GRID_SIZE, GRID_SIZE))
+            # Draw X pattern
+            pygame.draw.line(surface, WHITE, 
+                           (position[0] + 2, position[1] + 2),
+                           (position[0] + GRID_SIZE - 2, position[1] + GRID_SIZE - 2), 3)
+            pygame.draw.line(surface, WHITE,
+                           (position[0] + 2, position[1] + GRID_SIZE - 2),
+                           (position[0] + GRID_SIZE - 2, position[1] + 2), 3)
+
+
 def draw_start_screen(screen, font, button, volume_button, frame_count=0):
     screen.fill(DARK_BG)
     
@@ -368,6 +476,16 @@ def main():
     
     snake = Snake()
     food = Food()
+    special_food = SpecialFood()
+    spikes = Spike()
+    
+    # Track if we've switched to game over music
+    game_over_music_played = False
+    
+    # Timers for special items (in seconds)
+    special_food_timer = 0
+    spike_timer = 0
+    last_time = pygame.time.get_ticks()
 
     while True:
         mouse_pos = pygame.mouse.get_pos()
@@ -383,12 +501,25 @@ def main():
                             game_state = PLAYING
                             snake = Snake()
                             food = Food()
+                            special_food = SpecialFood()
+                            spikes = Spike()
+                            special_food_timer = 0
+                            spike_timer = 0
+                            last_time = pygame.time.get_ticks()
                         elif volume_button.is_clicked(mouse_pos):
                             game_music.toggle_music()
                     elif game_state == GAME_OVER and try_again_button.is_clicked(mouse_pos):
                         game_state = PLAYING
                         snake = Snake()
                         food = Food()
+                        special_food = SpecialFood()
+                        spikes = Spike()
+                        special_food_timer = 0
+                        spike_timer = 0
+                        last_time = pygame.time.get_ticks()
+                        # Switch back to main music
+                        game_music.init_music()
+                        game_over_music_played = False
             elif event.type == pygame.KEYDOWN and game_state == PLAYING:
                 if event.key == pygame.K_UP and snake.direction != DOWN:
                     snake.direction = UP
@@ -418,20 +549,54 @@ def main():
         elif game_state == GAME_OVER:
             draw_game_over_screen(screen, large_font, try_again_button, snake.score, frame_count)
         elif game_state == PLAYING:
+            # Update timers
+            current_time = pygame.time.get_ticks()
+            delta_time = (current_time - last_time) / 1000.0  # Convert to seconds
+            last_time = current_time
+            
+            special_food_timer += delta_time
+            spike_timer += delta_time
+            
+            # Spawn special food every 30 seconds
+            if special_food_timer >= 30.0 and not special_food.active:
+                special_food.spawn(snake.positions, spikes.positions, food.position)
+                special_food_timer = 0
+            
+            # Spawn spike every 60 seconds
+            if spike_timer >= 60.0:
+                special_food_pos = special_food.position if special_food.active else None
+                spikes.spawn(snake.positions, food.position, special_food_pos)
+                spike_timer = 0
+            
             # Update game
             game_over = snake.update()
             
+            # Check if snake hit a spike
+            if spikes.check_collision(snake.get_head_position()):
+                game_over = True
+            
             if game_over:
                 game_state = GAME_OVER
+                # Switch to game over music (only once)
+                if not game_over_music_played:
+                    game_music.init_game_over_music()
+                    game_over_music_played = True
             else:
-                # Check if snake ate the food
+                # Check if snake ate the regular food
                 if snake.get_head_position() == food.position:
                     snake.length += 1
                     snake.score += 10
                     food.randomize_position()
-                    # Make sure food doesn't spawn on snake
-                    while food.position in snake.positions:
+                    # Make sure food doesn't spawn on snake or spikes
+                    while food.position in snake.positions or food.position in spikes.positions:
                         food.randomize_position()
+                
+                # Check if snake ate the special food
+                if special_food.active and snake.get_head_position() == special_food.position:
+                    snake.length += 3  # Grow by 3 squares
+                    snake.score += 100  # 100 points
+                    special_food.collect()
+                    special_food_timer = 0  # Reset timer
 
                 # Render game
                 screen.fill(DARK_BG)
@@ -444,6 +609,8 @@ def main():
                 
                 snake.render(screen, frame_count)
                 food.render(screen, frame_count)
+                special_food.render(screen, frame_count)
+                spikes.render(screen, frame_count)
                 
                 # Display score with glow
                 score_text_str = f'Score: {snake.score}'

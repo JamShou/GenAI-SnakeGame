@@ -23,6 +23,24 @@ def init_music():
         traceback.print_exc()
         return False
 
+def init_game_over_music():
+    """Initialize and start the background music"""
+    global _music_enabled
+    _music_enabled = True
+    try:
+        pygame.mixer.music.load('game_over.mp3')
+        pygame.mixer.music.set_volume(0.5)
+        pygame.mixer.music.play(-1)  # -1 means loop forever
+        print("Music loaded and playing: game_over.mp3")
+        return True
+    except (pygame.error, FileNotFoundError, IOError) as e:
+        print(f"Could not load game_over.mp3: {e}")
+        return False
+    except Exception as e:
+        print(f"Error initializing music: {e}")
+        import traceback
+        traceback.print_exc()
+        return False
 
 def toggle_music():
     """Toggle music on/off"""
