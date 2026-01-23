@@ -505,9 +505,9 @@ async def main():
     font = pygame.font.Font(None, 36)
     large_font = pygame.font.Font(None, 48)
     
-    # Initialize music
+    # Initialize music mixer (but don't start music yet - wait for user interaction)
     pygame.mixer.init(frequency=44100, size=-16, channels=2, buffer=512)
-    game_music.init_music()
+    # Music will start when user clicks "Start" button (browser autoplay requirement)
     
     # Game state
     game_state = START
@@ -584,6 +584,9 @@ async def main():
                             special_food_timer = 0
                             spike_timer = 0
                             last_time = pygame.time.get_ticks()
+                            # Start music on user interaction (required for web browsers)
+                            print("Starting music after user click...")
+                            game_music.init_music()
                         elif volume_button.is_clicked(mouse_pos):
                             game_music.toggle_music()
                     elif game_state == GAME_OVER and try_again_button.is_clicked(mouse_pos):

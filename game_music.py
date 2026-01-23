@@ -99,10 +99,19 @@ def toggle_music():
     """Toggle music on/off"""
     global _music_enabled
     _music_enabled = not _music_enabled
+    
+    if not _music_initialized:
+        print("Music not initialized yet, starting now...")
+        init_music()
+        return _music_enabled
+    
     if _music_enabled:
-        pygame.mixer.music.set_volume(0.5)
-        pygame.mixer.music.play(-1)
-        print("Music turned ON")
+        try:
+            pygame.mixer.music.set_volume(0.5)
+            pygame.mixer.music.play(-1)
+            print("Music turned ON")
+        except pygame.error:
+            print("Could not start music")
     else:
         pygame.mixer.music.stop()
         print("Music turned OFF")
@@ -116,6 +125,10 @@ def is_music_enabled():
 
 def update_music_loop():
     """Keep music looping - pygame.mixer.music handles this automatically"""
-    # Only restart if music is enabled
-    if _music_enabled and not pygame.mixer.music.get_busy():
-        pygame.mixer.music.play(-1)
+    # Only restart if music is enabled and has been initialized
+    if _music_enabled and _music_initialized and not pygame.mixer.music.get_busy():
+        try:
+            pygame.mixer.music.play(-1)
+        except pygame.error:
+            # Music not loaded yet, ignore
+            pass
