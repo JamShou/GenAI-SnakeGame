@@ -46,6 +46,14 @@ Experience Snake like never before! This isn't your typical Snake game—it feat
 
 ## 🚀 Installation
 
+### Option 1: Download Executable (Easiest - No Python Required!)
+
+1. Go to [Releases](https://github.com/JamShou/GenAI-SnakeGame/releases)
+2. Download `SnakeGame.exe`
+3. Double-click to play!
+
+### Option 2: Run from Source
+
 1. **Clone the repository**
    ```bash
    git clone https://github.com/JamShou/GenAI-SnakeGame.git
@@ -73,10 +81,13 @@ Experience Snake like never before! This isn't your typical Snake game—it feat
 
 ## 🎮 How to Play
 
-1. **Run the game**
-   ```bash
-   python snake_game.py
-   ```
+### If using executable:
+- Simply double-click `SnakeGame.exe`
+
+### If running from source:
+```bash
+python snake_game.py
+```
 
 2. **Controls**
    - **↑ ↓ ← →** (Arrow Keys): Control snake direction
@@ -139,9 +150,50 @@ GenAI-SnakeGame/
 ├── music.mp3          # Background gameplay music
 ├── game_over.mp3      # Game over theme
 ├── requirements.txt   # Python dependencies
+├── build_exe.bat      # Build script for creating .exe
 ├── .gitignore        # Git ignore rules
 └── README.md         # This file
 ```
+
+## 🔧 Building Your Own Executable
+
+Want to create your own `.exe` file? Follow these steps:
+
+1. **Install PyInstaller**
+   ```bash
+   pip install pyinstaller
+   ```
+
+2. **Run the build script** (easiest method)
+   ```bash
+   build_exe.bat
+   ```
+
+3. **Or build manually** with custom options:
+   ```bash
+   pyinstaller --onefile --windowed ^
+       --add-data "music.mp3;." ^
+       --add-data "game_over.mp3;." ^
+       --add-data "game_music.py;." ^
+       --name "SnakeGame" ^
+       snake_game.py
+   ```
+
+4. **Find your executable**
+   - Located in: `dist/SnakeGame.exe`
+   - This file can be shared and run on any Windows PC without Python installed!
+
+### Build Options Explained:
+- `--onefile`: Bundle everything into a single .exe
+- `--windowed`: Hide the console window (game only)
+- `--add-data`: Include music files and modules
+- `--name`: Name of the output executable
+
+### Distribution Tips:
+- The `.exe` file is standalone and portable
+- Share just the single `SnakeGame.exe` file
+- No Python installation needed on target computer
+- Exe size will be ~30-50 MB (includes Python + libraries)
 
 ## 🎮 Gameplay Tips
 
