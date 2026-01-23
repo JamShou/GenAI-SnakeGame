@@ -44,15 +44,24 @@ Experience Snake like never before! This isn't your typical Snake game—it feat
 - **Real-time Score Display**: Track your progress with glowing score text
 - **Start & Game Over Screens**: Polished UI with neon buttons
 
-## 🚀 Installation
+## 🚀 Installation & Play
 
-### Option 1: Download Executable (Easiest - No Python Required!)
+### Option 1: Play in Browser (Works on ANY device - No download!)
+
+**🎮 [PLAY NOW](https://jamshou.github.io/GenAI-SnakeGame/) 🎮**
+
+Works on:
+- 📱 iPhone, iPad, Android phones/tablets
+- 💻 Desktop (Windows, Mac, Linux)
+- 🌐 Any modern browser
+
+### Option 2: Download Windows Executable (Windows only)
 
 1. Go to [Releases](https://github.com/JamShou/GenAI-SnakeGame/releases)
 2. Download `SnakeGame.exe`
 3. Double-click to play!
 
-### Option 2: Run from Source
+### Option 3: Run from Source
 
 1. **Clone the repository**
    ```bash
@@ -81,7 +90,12 @@ Experience Snake like never before! This isn't your typical Snake game—it feat
 
 ## 🎮 How to Play
 
-### If using executable:
+### If playing in browser:
+- Click the **[Play Now](https://jamshou.github.io/GenAI-SnakeGame/)** link above
+- Game loads in 10-15 seconds
+- Works on mobile and desktop!
+
+### If using Windows executable:
 - Simply double-click `SnakeGame.exe`
 
 ### If running from source:
@@ -89,18 +103,27 @@ Experience Snake like never before! This isn't your typical Snake game—it feat
 python snake_game.py
 ```
 
-2. **Controls**
-   - **↑ ↓ ← →** (Arrow Keys): Control snake direction
-   - **Volume Icon**: Toggle music on/off (start screen)
-   - **Start Button**: Begin game
-   - **Try Again Button**: Restart after game over
+## 🕹️ Controls
 
-3. **Objective**
-   - Eat pink food to grow and score points
-   - Catch special green food for bonus points and rapid growth
-   - Avoid red spikes that spawn over time
-   - Don't collide with your own tail
-   - Survive as long as possible for the highest score!
+- **💻 Desktop**: 
+  - Arrow Keys (↑ ↓ ← →) to control snake direction
+  - Mouse to click buttons
+  
+- **📱 Mobile/Touch**: 
+  - On-screen arrow buttons (bottom-right corner)
+  - Tap to interact with menus
+
+- **🔊 Volume**: Toggle music on/off on start screen
+- **🎯 Start Button**: Begin game
+- **🔄 Try Again Button**: Restart after game over
+
+## 🎯 Objective
+
+- Eat pink food to grow and score points
+- Catch special green food for bonus points and rapid growth
+- Avoid red spikes that spawn over time
+- Don't collide with your own tail
+- Survive as long as possible for the highest score!
 
 ## 🎯 Scoring System
 
@@ -145,14 +168,17 @@ See `requirements.txt` for full dependency list.
 
 ```
 GenAI-SnakeGame/
-├── snake_game.py      # Main game logic and rendering
-├── game_music.py      # Music management system
-├── music.mp3          # Background gameplay music
-├── game_over.mp3      # Game over theme
-├── requirements.txt   # Python dependencies
-├── build_exe.bat      # Build script for creating .exe
-├── .gitignore        # Git ignore rules
-└── README.md         # This file
+├── snake_game.py                    # Main game logic and rendering
+├── game_music.py                    # Music management system
+├── music.mp3                        # Background gameplay music
+├── game_over.mp3                    # Game over theme
+├── index.html                       # Web version interface
+├── requirements.txt                 # Python dependencies
+├── build_exe.bat                    # Build script for .exe
+├── .github/workflows/deploy-web.yml # Auto-deploy to web
+├── .gitignore                       # Git ignore rules
+├── README.md                        # This file
+└── README_WEB.md                    # Web version details
 ```
 
 ## 🔧 Building Your Own Executable
@@ -194,6 +220,30 @@ Want to create your own `.exe` file? Follow these steps:
 - Share just the single `SnakeGame.exe` file
 - No Python installation needed on target computer
 - Exe size will be ~30-50 MB (includes Python + libraries)
+
+## 🌐 Web Version Details
+
+The game is also available as a **web version** that works on any device with a browser!
+
+### Features:
+- ✅ No download required
+- ✅ Works on iPhone, Android, desktop
+- ✅ Touch controls for mobile
+- ✅ Automatic deployment via GitHub Actions
+- ⚠️ Note: Background music not available in web version (Pygbag limitation)
+
+### How Web Version Works:
+- Built with **Pygbag** (Pygame to WebAssembly)
+- Hosted on **GitHub Pages** (free)
+- Auto-deploys when you push code
+- See `README_WEB.md` for technical details
+
+### Local Testing:
+```bash
+pip install pygbag
+pygbag .
+# Visit http://localhost:8000
+```
 
 ## 🎮 Gameplay Tips
 

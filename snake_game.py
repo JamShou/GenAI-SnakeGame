@@ -2,10 +2,30 @@ import pygame
 import random
 import sys
 import math
-import game_music
+import asyncio
 
 # Initialize Pygame
 pygame.init()
+
+# Platform detection for web
+try:
+    import platform
+    IS_WEB = platform.system() == "Emscripten"
+except:
+    IS_WEB = sys.platform == "emscripten"
+
+# Only import game_music if not on web
+if not IS_WEB:
+    import game_music
+else:
+    # Dummy music module for web
+    class DummyMusic:
+        def init_music(self): pass
+        def init_game_over_music(self): pass
+        def toggle_music(self): pass
+        def is_music_enabled(self): return False
+        def update_music_loop(self): pass
+    game_music = DummyMusic()
 
 # Constants
 WINDOW_WIDTH = 800
@@ -38,6 +58,44 @@ RIGHT = (1, 0)
 START = 0
 PLAYING = 1
 GAME_OVER = 2
+
+# Touch control button class
+class TouchButton:
+    def __init__(self, x, y, width, height, direction, symbol):
+        self.rect = pygame.Rect(x, y, width, height)
+        self.direction = direction
+        self.symbol = symbol
+        self.pressed = False
+        self.alpha = 120  # Semi-transparent
+    
+    def draw(self, surface, frame_count=0):
+        # Create semi-transparent surface
+        button_surf = pygame.Surface((self.rect.width, self.rect.height))
+        button_surf.set_alpha(self.alpha if not self.pressed else 200)
+        
+        # Draw button background
+        color = NEON_CYAN if not self.pressed else NEON_PURPLE
+        button_surf.fill(DARK_PURPLE)
+        pygame.draw.rect(button_surf, color, (0, 0, self.rect.width, self.rect.height), 3)
+        
+        # Draw symbol (arrow)
+        center_x = self.rect.width // 2
+        center_y = self.rect.height // 2
+        
+        if self.direction == UP:
+            points = [(center_x, center_y - 15), (center_x - 12, center_y + 10), (center_x + 12, center_y + 10)]
+        elif self.direction == DOWN:
+            points = [(center_x, center_y + 15), (center_x - 12, center_y - 10), (center_x + 12, center_y - 10)]
+        elif self.direction == LEFT:
+            points = [(center_x - 15, center_y), (center_x + 10, center_y - 12), (center_x + 10, center_y + 12)]
+        elif self.direction == RIGHT:
+            points = [(center_x + 15, center_y), (center_x - 10, center_y - 12), (center_x - 10, center_y + 12)]
+        
+        pygame.draw.polygon(button_surf, color, points)
+        surface.blit(button_surf, self.rect.topleft)
+    
+    def is_pressed(self, pos):
+        return self.rect.collidepoint(pos)
 
 def draw_glow_text(surface, font, text, pos, color, glow_color, pulse=0):
     """Draw text with glowing effect and optional pulse"""
@@ -448,7 +506,7 @@ def draw_game_over_screen(screen, font, button, final_score, frame_count=0):
     pygame.display.update()
 
 
-def main():
+async def main():
     clock = pygame.time.Clock()
     screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
     pygame.display.set_caption('Snake Game - Retro Synthwave')
@@ -486,6 +544,24 @@ def main():
     special_food_timer = 0
     spike_timer = 0
     last_time = pygame.time.get_ticks()
+    
+    # Create touch control buttons (for mobile)
+    button_size = 60
+    button_margin = 20
+    touch_buttons = [
+        TouchButton(WINDOW_WIDTH - button_size * 2 - button_margin * 2, 
+                   WINDOW_HEIGHT - button_size * 2 - button_margin * 2, 
+                   button_size, button_size, UP, "↑"),
+        TouchButton(WINDOW_WIDTH - button_size * 2 - button_margin * 2, 
+                   WINDOW_HEIGHT - button_size - button_margin, 
+                   button_size, button_size, DOWN, "↓"),
+        TouchButton(WINDOW_WIDTH - button_size * 3 - button_margin * 3, 
+                   WINDOW_HEIGHT - button_size - button_margin, 
+                   button_size, button_size, LEFT, "←"),
+        TouchButton(WINDOW_WIDTH - button_size - button_margin, 
+                   WINDOW_HEIGHT - button_size - button_margin, 
+                   button_size, button_size, RIGHT, "→"),
+    ]
 
     while True:
         mouse_pos = pygame.mouse.get_pos()
@@ -529,6 +605,32 @@ def main():
                     snake.direction = LEFT
                 elif event.key == pygame.K_RIGHT and snake.direction != LEFT:
                     snake.direction = RIGHT
+        
+        # Handle touch controls (for mobile/web)
+        mouse_buttons = pygame.mouse.get_pressed()
+        if mouse_buttons[0] and game_state == PLAYING:  # Left mouse button
+            mouse_pos = pygame.mouse.get_pos()
+            for button in touch_buttons:
+                if button.is_pressed(mouse_pos):
+                    new_dir = button.direction
+                    # Check if direction is valid (not opposite)
+                    if new_dir == UP and snake.direction != DOWN:
+                        snake.direction = UP
+                        button.pressed = True
+                    elif new_dir == DOWN and snake.direction != UP:
+                        snake.direction = DOWN
+                        button.pressed = True
+                    elif new_dir == LEFT and snake.direction != RIGHT:
+                        snake.direction = LEFT
+                        button.pressed = True
+                    elif new_dir == RIGHT and snake.direction != LEFT:
+                        snake.direction = RIGHT
+                        button.pressed = True
+                else:
+                    button.pressed = False
+        else:
+            for button in touch_buttons:
+                button.pressed = False
 
         # Handle button hover effects
         if game_state == START:
@@ -617,6 +719,10 @@ def main():
                 draw_glow_text(screen, font, score_text_str, (10, 10), 
                               NEON_CYAN, PURPLE_GLOW, frame_count * 0.1)
                 
+                # Draw touch controls
+                for button in touch_buttons:
+                    button.draw(screen, frame_count)
+                
                 pygame.display.update()
         
         frame_count += 1
@@ -624,6 +730,9 @@ def main():
         
         # Keep music looping if using generated soundtrack
         game_music.update_music_loop()
+        
+        # Yield control for web (required for Pygbag)
+        await asyncio.sleep(0)
 
 if __name__ == '__main__':
-    main()
+    asyncio.run(main())

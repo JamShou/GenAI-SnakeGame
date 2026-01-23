@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>🐍 Retro Snake Game - Synthwave Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #050514 0%, #1a0033 100%);
+            font-family: 'Courier New', monospace;
+            color: #00ffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        
+        .container {
+            text-align: center;
+            padding: 20px;
+            max-width: 100%;
+        }
+        
+        h1 {
+            font-size: clamp(1.5rem, 5vw, 3rem);
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px #ff00ff, 0 0 20px #ff00ff, 0 0 30px #ff00ff;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 10px #ff00ff, 0 0 20px #ff00ff, 0 0 30px #ff00ff;
+            }
+            to {
+                text-shadow: 0 0 20px #ff00ff, 0 0 30px #ff1493, 0 0 40px #ff00ff;
+            }
+        }
+        
+        .subtitle {
+            font-size: clamp(0.8rem, 2vw, 1rem);
+            color: #ff1493;
+            margin-bottom: 20px;
+        }
+        
+        #canvas-container {
+            position: relative;
+            margin: 20px auto;
+            display: inline-block;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.5);
+            border: 2px solid #ff00ff;
+            border-radius: 8px;
+            overflow: hidden;
+            max-width: 100%;
+        }
+        
+        canvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            background: #050514;
+        }
+        
+        .loading {
+            padding: 20px;
+            font-size: 1.2rem;
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff;
+        }
+        
+        .info {
+            margin-top: 15px;
+            font-size: clamp(0.7rem, 1.5vw, 0.9rem);
+            color: #ff1493;
+            line-height: 1.6;
+        }
+        
+        .controls {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255, 0, 255, 0.1);
+            border: 1px solid #ff00ff;
+            border-radius: 8px;
+            display: inline-block;
+        }
+        
+        .controls h3 {
+            color: #00ffff;
+            margin-bottom: 10px;
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+        }
+        
+        .controls p {
+            margin: 5px 0;
+            font-size: clamp(0.7rem, 1.5vw, 0.85rem);
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐍 Retro Snake Game</h1>
+        <p class="subtitle">Synthwave Edition • AI Generated</p>
+        
+        <div id="canvas-container">
+            <div class="loading">Loading game... 🎮</div>
+        </div>
+        
+        <div class="info">
+            <p>🎯 Eat pink food (+10pts) • ⚡ Green power food (+100pts) • ⚠️ Avoid red spikes!</p>
+        </div>
+        
+        <div class="controls">
+            <h3>🎮 Controls</h3>
+            <p>💻 Desktop: Arrow Keys</p>
+            <p>📱 Mobile: On-screen arrow buttons</p>
+            <p>🔊 Volume: Toggle on start screen</p>
+        </div>
+        
+        <div class="info" style="margin-top: 20px; opacity: 0.7;">
+            <p>Made with AI • Cursor • Claude Sonnet 4.5 • Suno</p>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/gh/pygame-web/pygbag@0.8.7/static/pythons.js" type="module" defer></script>
+</body>
+</html>
