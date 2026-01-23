@@ -31,6 +31,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install pygbag
       
+      - name: Remove music files (not supported in web version)
+        run: |
+          rm -f music.mp3 game_over.mp3
+      
       - name: Build web version
         run: |
           pygbag --build .
