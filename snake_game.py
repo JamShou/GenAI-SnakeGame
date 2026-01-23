@@ -1,6 +1,7 @@
 import pygame
 import random
 import sys
+import math
 import game_music
 
 # Initialize Pygame
@@ -13,15 +14,17 @@ GRID_SIZE = 20
 GRID_WIDTH = WINDOW_WIDTH // GRID_SIZE
 GRID_HEIGHT = WINDOW_HEIGHT // GRID_SIZE
 
-# Colors
+# Retro 1980s Synthwave Color Palette
+DARK_BG = (5, 5, 20)  # Very dark blue background
+NEON_PURPLE = (255, 0, 255)  # Magenta
+NEON_PINK = (255, 20, 147)  # Deep pink
+NEON_CYAN = (0, 255, 255)  # Cyan accent
+PURPLE_GLOW = (138, 43, 226)  # Purple
+MAGENTA_GLOW = (255, 0, 150)  # Bright magenta
+DARK_PURPLE = (75, 0, 130)  # Dark purple
 BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
-GREEN = (0, 255, 0)
-RED = (255, 0, 0)
-DARK_GREEN = (0, 200, 0)
-BLUE = (0, 0, 255)
-GRAY = (128, 128, 128)
-LIGHT_GRAY = (200, 200, 200)
+GRAY = (100, 100, 100)
 
 # Directions
 UP = (0, -1)
@@ -34,6 +37,26 @@ START = 0
 PLAYING = 1
 GAME_OVER = 2
 
+def draw_glow_text(surface, font, text, pos, color, glow_color, pulse=0):
+    """Draw text with glowing effect and optional pulse"""
+    # Calculate pulse intensity
+    pulse_intensity = int(20 * (1 + math.sin(pulse)))
+    
+    # Draw glow layers (multiple passes for neon effect)
+    for i in range(5, 0, -1):
+        glow_alpha = 30 - i * 5 + pulse_intensity
+        glow_surf = font.render(text, True, glow_color)
+        glow_surf.set_alpha(min(255, glow_alpha))
+        offset = i
+        surface.blit(glow_surf, (pos[0] - offset, pos[1] - offset))
+        surface.blit(glow_surf, (pos[0] + offset, pos[1] - offset))
+        surface.blit(glow_surf, (pos[0] - offset, pos[1] + offset))
+        surface.blit(glow_surf, (pos[0] + offset, pos[1] + offset))
+    
+    # Draw main text
+    text_surface = font.render(text, True, color)
+    surface.blit(text_surface, pos)
+
 class Button:
     def __init__(self, x, y, width, height, text, color, hover_color):
         self.rect = pygame.Rect(x, y, width, height)
@@ -41,14 +64,39 @@ class Button:
         self.color = color
         self.hover_color = hover_color
         self.current_color = color
+        self.pulse_time = 0
         
-    def draw(self, surface, font):
-        pygame.draw.rect(surface, self.current_color, self.rect)
-        pygame.draw.rect(surface, WHITE, self.rect, 2)
+    def draw(self, surface, font, frame_count=0):
+        self.pulse_time = frame_count * 0.1
         
-        text_surface = font.render(self.text, True, BLACK)
-        text_rect = text_surface.get_rect(center=self.rect.center)
-        surface.blit(text_surface, text_rect)
+        # Glowing border effect
+        border_glow = int(10 * (1 + math.sin(self.pulse_time)))
+        for i in range(3):
+            glow_rect = pygame.Rect(
+                self.rect.x - i - border_glow // 10,
+                self.rect.y - i - border_glow // 10,
+                self.rect.width + (i + border_glow // 10) * 2,
+                self.rect.height + (i + border_glow // 10) * 2
+            )
+            pygame.draw.rect(surface, self.current_color, glow_rect, 2)
+        
+        # Button background (semi-transparent)
+        button_surf = pygame.Surface((self.rect.width, self.rect.height))
+        button_surf.set_alpha(180)
+        button_surf.fill(DARK_PURPLE)
+        surface.blit(button_surf, self.rect)
+        
+        # Border
+        pygame.draw.rect(surface, self.current_color, self.rect, 2)
+        
+        # Text with glow
+        text_surf = font.render(self.text, True, WHITE)
+        text_rect = text_surf.get_rect()
+        text_pos = (
+            self.rect.centerx - text_rect.width // 2,
+            self.rect.centery - text_rect.height // 2
+        )
+        draw_glow_text(surface, font, self.text, text_pos, WHITE, self.current_color, self.pulse_time)
         
     def is_hovered(self, pos):
         return self.rect.collidepoint(pos)
@@ -62,12 +110,25 @@ class VolumeButton:
         self.rect = pygame.Rect(x, y, size, size)
         self.size = size
         self.hovered = False
+        self.pulse_time = 0
         
-    def draw(self, surface, music_enabled):
-        # Draw speaker icon
+    def draw(self, surface, music_enabled, frame_count=0):
+        self.pulse_time = frame_count * 0.1
         center_x = self.rect.centerx
         center_y = self.rect.centery
-        color = WHITE if music_enabled else GRAY
+        color = NEON_PURPLE if music_enabled else GRAY
+        
+        # Glow effect when enabled
+        if music_enabled:
+            pulse_intensity = int(15 * (1 + math.sin(self.pulse_time)))
+            for i in range(3):
+                glow_rect = pygame.Rect(
+                    self.rect.x - i - pulse_intensity // 10,
+                    self.rect.y - i - pulse_intensity // 10,
+                    self.rect.width + (i + pulse_intensity // 10) * 2,
+                    self.rect.height + (i + pulse_intensity // 10) * 2
+                )
+                pygame.draw.rect(surface, color, glow_rect, 2)
         
         # Speaker body (rectangle)
         speaker_width = self.size // 3
@@ -89,13 +150,13 @@ class VolumeButton:
             ]
             pygame.draw.polygon(surface, color, points)
             
-            # Sound waves (3 arcs)
+            # Sound waves (3 arcs with glow)
             for i in range(1, 4):
                 radius = self.size // 3 + i * 3
                 pygame.draw.arc(surface, color, 
                               (center_x + self.size // 2 - radius, center_y - radius, 
                                radius * 2, radius * 2),
-                              0, 1.5, 2)
+                              0, 1.5, 3)
         else:
             # Draw X for muted
             line_width = 2
@@ -109,7 +170,7 @@ class VolumeButton:
                            (center_x + end_offset, center_y - start_offset), line_width)
         
         # Draw border
-        border_color = LIGHT_GRAY if self.hovered else WHITE
+        border_color = NEON_CYAN if self.hovered else color
         pygame.draw.rect(surface, border_color, self.rect, 2)
         
     def is_hovered(self, pos):
@@ -124,7 +185,7 @@ class Snake:
         self.length = 1
         self.positions = [((WINDOW_WIDTH // 2), (WINDOW_HEIGHT // 2))]
         self.direction = random.choice([UP, DOWN, LEFT, RIGHT])
-        self.color = GREEN
+        self.color = NEON_CYAN
         self.score = 0
 
     def get_head_position(self):
@@ -150,65 +211,131 @@ class Snake:
         self.direction = random.choice([UP, DOWN, LEFT, RIGHT])
         self.score = 0
 
-    def render(self, surface):
-        for p in self.positions:
-            pygame.draw.rect(surface, self.color, (p[0], p[1], GRID_SIZE, GRID_SIZE))
-            pygame.draw.rect(surface, DARK_GREEN, (p[0], p[1], GRID_SIZE, GRID_SIZE), 1)
+    def render(self, surface, frame_count=0):
+        # Draw body segments with gradient effect
+        for i, p in enumerate(self.positions):
+            # Head gets brighter glow
+            if i == 0:
+                # Glow effect for head
+                for glow_size in range(3, 0, -1):
+                    glow_rect = pygame.Rect(
+                        p[0] - glow_size,
+                        p[1] - glow_size,
+                        GRID_SIZE + glow_size * 2,
+                        GRID_SIZE + glow_size * 2
+                    )
+                    glow_surf = pygame.Surface((GRID_SIZE + glow_size * 2, GRID_SIZE + glow_size * 2))
+                    glow_surf.set_alpha(50 - glow_size * 15)
+                    glow_surf.fill(NEON_CYAN)
+                    surface.blit(glow_surf, (p[0] - glow_size, p[1] - glow_size))
+                
+                # Head
+                pygame.draw.rect(surface, NEON_CYAN, (p[0], p[1], GRID_SIZE, GRID_SIZE))
+                pygame.draw.rect(surface, WHITE, (p[0], p[1], GRID_SIZE, GRID_SIZE), 1)
+            else:
+                # Body segments with fading intensity
+                intensity = max(100, 255 - i * 10)
+                body_color = (0, min(255, intensity), min(255, intensity))
+                pygame.draw.rect(surface, body_color, (p[0], p[1], GRID_SIZE, GRID_SIZE))
+                pygame.draw.rect(surface, NEON_CYAN, (p[0], p[1], GRID_SIZE, GRID_SIZE), 1)
 
 class Food:
     def __init__(self):
         self.position = (0, 0)
-        self.color = RED
+        self.color = NEON_PINK
         self.randomize_position()
+        self.pulse_time = 0
 
     def randomize_position(self):
         self.position = (random.randint(0, GRID_WIDTH - 1) * GRID_SIZE,
                         random.randint(0, GRID_HEIGHT - 1) * GRID_SIZE)
 
-    def render(self, surface):
-        pygame.draw.rect(surface, self.color, 
+    def render(self, surface, frame_count=0):
+        self.pulse_time = frame_count * 0.2
+        pulse_size = int(3 * (1 + math.sin(self.pulse_time)))
+        
+        # Glowing effect
+        for i in range(5, 0, -1):
+            glow_rect = pygame.Rect(
+                self.position[0] - i - pulse_size,
+                self.position[1] - i - pulse_size,
+                GRID_SIZE + (i + pulse_size) * 2,
+                GRID_SIZE + (i + pulse_size) * 2
+            )
+            glow_surf = pygame.Surface((GRID_SIZE + (i + pulse_size) * 2, GRID_SIZE + (i + pulse_size) * 2))
+            glow_surf.set_alpha(40 - i * 7)
+            glow_surf.fill(NEON_PINK)
+            surface.blit(glow_surf, (self.position[0] - i - pulse_size, self.position[1] - i - pulse_size))
+        
+        # Food square
+        pygame.draw.rect(surface, NEON_PINK, 
                         (self.position[0], self.position[1], GRID_SIZE, GRID_SIZE))
-        pygame.draw.rect(surface, WHITE, 
-                        (self.position[0], self.position[1], GRID_SIZE, GRID_SIZE), 1)
+        pygame.draw.rect(surface, MAGENTA_GLOW, 
+                        (self.position[0], self.position[1], GRID_SIZE, GRID_SIZE), 2)
 
-def draw_start_screen(screen, font, button, volume_button):
-    screen.fill(BLACK)
+def draw_start_screen(screen, font, button, volume_button, frame_count=0):
+    screen.fill(DARK_BG)
     
-    # Title
+    # Draw grid lines for retro effect
+    for x in range(0, WINDOW_WIDTH, GRID_SIZE):
+        pygame.draw.line(screen, (10, 10, 30), (x, 0), (x, WINDOW_HEIGHT), 1)
+    for y in range(0, WINDOW_HEIGHT, GRID_SIZE):
+        pygame.draw.line(screen, (10, 10, 30), (0, y), (WINDOW_WIDTH, y), 1)
+    
+    # Title with glow and pulse
     title_font = pygame.font.Font(None, 72)
-    title_text = title_font.render('SNAKE GAME', True, GREEN)
-    title_rect = title_text.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 - 100))
-    screen.blit(title_text, title_rect)
+    title_text = 'SNAKE GAME'
+    title_surf = title_font.render(title_text, True, NEON_PURPLE)
+    title_rect = title_surf.get_rect()
+    title_pos = (WINDOW_WIDTH // 2 - title_rect.width // 2, WINDOW_HEIGHT // 2 - 100)
+    draw_glow_text(screen, title_font, title_text, title_pos,
+                  NEON_PURPLE, MAGENTA_GLOW, frame_count * 0.15)
     
     # Instructions
-    instruction_text = font.render('Use arrow keys to control the snake', True, WHITE)
-    instruction_rect = instruction_text.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 - 30))
-    screen.blit(instruction_text, instruction_rect)
+    instruction_text = 'Use arrow keys to control the snake'
+    instruction_surf = font.render(instruction_text, True, NEON_CYAN)
+    instruction_rect = instruction_surf.get_rect()
+    instruction_pos = (WINDOW_WIDTH // 2 - instruction_rect.width // 2, WINDOW_HEIGHT // 2 - 30)
+    draw_glow_text(screen, font, instruction_text, instruction_pos,
+                  NEON_CYAN, PURPLE_GLOW, frame_count * 0.1)
     
     # Start button
-    button.draw(screen, font)
+    button.draw(screen, font, frame_count)
     
     # Volume button
-    volume_button.draw(screen, game_music.is_music_enabled())
+    volume_button.draw(screen, game_music.is_music_enabled(), frame_count)
     
     pygame.display.update()
 
-def draw_game_over_screen(screen, font, button, final_score):
-    screen.fill(BLACK)
+def draw_game_over_screen(screen, font, button, final_score, frame_count=0):
+    screen.fill(DARK_BG)
     
-    # Game Over text
+    # Draw grid lines
+    for x in range(0, WINDOW_WIDTH, GRID_SIZE):
+        pygame.draw.line(screen, (10, 10, 30), (x, 0), (x, WINDOW_HEIGHT), 1)
+    for y in range(0, WINDOW_HEIGHT, GRID_SIZE):
+        pygame.draw.line(screen, (10, 10, 30), (0, y), (WINDOW_WIDTH, y), 1)
+    
+    # Game Over text with flicker effect
     game_over_font = pygame.font.Font(None, 72)
-    game_over_text = game_over_font.render('GAME OVER', True, RED)
-    game_over_rect = game_over_text.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 - 100))
-    screen.blit(game_over_text, game_over_rect)
+    flicker = int(30 * abs(math.sin(frame_count * 0.3)))
+    game_over_text = 'GAME OVER'
+    game_over_surf = game_over_font.render(game_over_text, True, NEON_PINK)
+    game_over_rect = game_over_surf.get_rect()
+    game_over_pos = (WINDOW_WIDTH // 2 - game_over_rect.width // 2, WINDOW_HEIGHT // 2 - 100)
+    draw_glow_text(screen, game_over_font, game_over_text, game_over_pos,
+                  (255 - flicker, 0, 150 - flicker), NEON_PINK, frame_count * 0.2)
     
     # Final score
-    score_text = font.render(f'Final Score: {final_score}', True, WHITE)
-    score_rect = score_text.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 - 30))
-    screen.blit(score_text, score_rect)
+    score_text_str = f'Final Score: {final_score}'
+    score_surf = font.render(score_text_str, True, NEON_CYAN)
+    score_rect = score_surf.get_rect()
+    score_pos = (WINDOW_WIDTH // 2 - score_rect.width // 2, WINDOW_HEIGHT // 2 - 30)
+    draw_glow_text(screen, font, score_text_str, score_pos,
+                  NEON_CYAN, PURPLE_GLOW, frame_count * 0.1)
     
     # Try Again button
-    button.draw(screen, font)
+    button.draw(screen, font, frame_count)
     
     pygame.display.update()
 
@@ -216,7 +343,9 @@ def draw_game_over_screen(screen, font, button, final_score):
 def main():
     clock = pygame.time.Clock()
     screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
-    pygame.display.set_caption('Snake Game')
+    pygame.display.set_caption('Snake Game - Retro Synthwave')
+    
+    # Use pixelated font (pygame's default font is already pixelated)
     font = pygame.font.Font(None, 36)
     large_font = pygame.font.Font(None, 48)
     
@@ -226,12 +355,13 @@ def main():
     
     # Game state
     game_state = START
+    frame_count = 0
     
-    # Create buttons
+    # Create buttons with synthwave colors
     start_button = Button(WINDOW_WIDTH // 2 - 100, WINDOW_HEIGHT // 2 + 50, 200, 50, 
-                          'Start', GREEN, DARK_GREEN)
+                          'Start', NEON_PURPLE, MAGENTA_GLOW)
     try_again_button = Button(WINDOW_WIDTH // 2 - 100, WINDOW_HEIGHT // 2 + 50, 200, 50, 
-                              'Try Again?', GREEN, DARK_GREEN)
+                              'Try Again?', NEON_PURPLE, MAGENTA_GLOW)
     
     # Volume button (top right corner)
     volume_button = VolumeButton(WINDOW_WIDTH - 50, 20, 40)
@@ -284,9 +414,9 @@ def main():
 
         # Game state handling
         if game_state == START:
-            draw_start_screen(screen, large_font, start_button, volume_button)
+            draw_start_screen(screen, large_font, start_button, volume_button, frame_count)
         elif game_state == GAME_OVER:
-            draw_game_over_screen(screen, large_font, try_again_button, snake.score)
+            draw_game_over_screen(screen, large_font, try_again_button, snake.score, frame_count)
         elif game_state == PLAYING:
             # Update game
             game_over = snake.update()
@@ -304,16 +434,25 @@ def main():
                         food.randomize_position()
 
                 # Render game
-                screen.fill(BLACK)
-                snake.render(screen)
-                food.render(screen)
+                screen.fill(DARK_BG)
                 
-                # Display score
-                score_text = font.render(f'Score: {snake.score}', True, WHITE)
-                screen.blit(score_text, (10, 10))
+                # Draw grid lines
+                for x in range(0, WINDOW_WIDTH, GRID_SIZE):
+                    pygame.draw.line(screen, (10, 10, 30), (x, 0), (x, WINDOW_HEIGHT), 1)
+                for y in range(0, WINDOW_HEIGHT, GRID_SIZE):
+                    pygame.draw.line(screen, (10, 10, 30), (0, y), (WINDOW_WIDTH, y), 1)
+                
+                snake.render(screen, frame_count)
+                food.render(screen, frame_count)
+                
+                # Display score with glow
+                score_text_str = f'Score: {snake.score}'
+                draw_glow_text(screen, font, score_text_str, (10, 10), 
+                              NEON_CYAN, PURPLE_GLOW, frame_count * 0.1)
                 
                 pygame.display.update()
         
+        frame_count += 1
         clock.tick(10)  # Game speed (frames per second)
         
         # Keep music looping if using generated soundtrack
