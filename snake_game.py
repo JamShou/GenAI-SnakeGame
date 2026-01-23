@@ -14,18 +14,8 @@ try:
 except:
     IS_WEB = sys.platform == "emscripten"
 
-# Only import game_music if not on web
-if not IS_WEB:
-    import game_music
-else:
-    # Dummy music module for web
-    class DummyMusic:
-        def init_music(self): pass
-        def init_game_over_music(self): pass
-        def toggle_music(self): pass
-        def is_music_enabled(self): return False
-        def update_music_loop(self): pass
-    game_music = DummyMusic()
+# Import game_music for both web and desktop
+import game_music
 
 # Constants
 WINDOW_WIDTH = 800
